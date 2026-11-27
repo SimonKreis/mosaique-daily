@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""mosaique-daily — un nouveau fond d'écran chaque jour, sans rien choisir.
+
+Tire les paramètres du jour à partir de la date, rend l'image dans Chromium
+headless (même moteur que Mosaïque), l'enregistre dans le dossier de fonds
+d'écran du thème Omarchy actif et l'applique.
+
+    mosaique-daily            # l'image du jour (ne fait rien si elle existe déjà)
+    mosaique-daily --again    # une autre variation pour aujourd'hui
+    mosaique-daily --dry-run  # affiche le tirage du jour sans rien rendre
+
+Logs in English, as Omarchy recommends for plugin diagnostics.
+"""
+
+import argparse
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import math
+import os
+import random
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ENGINE = ROOT / "engine"
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "mosaique-daily"
+PREFIX = "mosaique-daily-"
+KEEP = 7  # images quotidiennes conservées dans le dossier du thème
+
+# ─── Préférences (fixées une fois pour toutes) ───────────────────────────
+# Champs uniformes et symétriques, dégradés spectraux. Les poids règlent la
+# fréquence de tirage ; Encre et Cubehelix sont les favoris.
+FIELDS = {"encre": 2, "coulures": 1, "flux": 1, "automate": 1, "caustiques": 1,
+          "chladni": 1, "quasicristal": 1, "truchet": 1, "cyclique": 1}
+PALETTES = {"cubehelix": 3, "spectre": 2, "turbo": 1, "viridis": 1, "plasma": 1, "magma": 1, "inferno": 1}
+RENDERERS = {"cercles": 3, "ascii": 2, "carres": 1, "pixels": 1}
+PITCH_RANGE = (12, 32)  # taille de cellule en pixels physiques
+
+BROWSERS = ("chromium", "google-chrome-stable", "google-chrome", "brave", "brave-browser",
+            "vivaldi-stable", "microsoft-edge-stable")
+
+
+def log(msg):
+    print(f"mosaique-daily: {msg}", file=sys.stderr)
+
+
+def screen_size():
+    """La plus grande résolution parmi les écrans branchés (pixels physiques)."""
+    try:
+        out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout
+        sizes = []
+        for m in json.loads(out):
+            w, h = m["width"], m["height"]
+            if m.get("transform", 0) % 2:
+                w, h = h, w
+            sizes.append((w, h))
+        if sizes:
+            return max(sizes, key=lambda s: s[0] * s[1])
+    except Exception:
+        pass
+    return 3840, 2160
+
+
+def weighted(rng, table):
+    return rng.choices(list(table), weights=list(table.values()))[0]
+
+
+def choose(day, n, size):
+    """Le tirage du jour : déterministe pour une date et un numéro de variation."""
+    digest = hashlib.sha256(f"mosaique-daily:{day}:{n}".encode()).digest()
+    rng = random.Random(digest)
+    w, h = size
+    g = math.gcd(w, h)
+    pitches = [d for d in range(PITCH_RANGE[0], PITCH_RANGE[1] + 1) if g % d == 0] or [24]
+    return {
+        "w": w, "h": h,
+        "seed": int.from_bytes(digest[:4], "big") >> 1,
+        "field": weighted(rng, FIELDS),
+        "palette": weighted(rng, PALETTES),
+        "renderer": weighted(rng, RENDERERS),
+        "pitch": rng.choice(pitches),
+    }
+
+
+def find_browser():
+    for name in BROWSERS:
+        path = shutil.which(name)
+        if path:
+            return path
+    return None
+
+
+class Engine(SimpleHTTPRequestHandler):
+    """Sert le moteur en lecture seule et reçoit le rapport de la page de rendu."""
+    result = None
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=str(ENGINE), **k)
+
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        if self.path == "/done":
+            body = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 65536))
+            try:
+                Engine.result = json.loads(body)
+            except ValueError:
+                Engine.result = {"ok": False, "error": "bad report"}
+        self.send_response(204)
+        self.end_headers()
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def render(params, out_png):
+    browser = find_browser()
+    if not browser:
+        raise RuntimeError("no Chromium-based browser found (install chromium)")
+    Engine.result = None
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    query = "&".join(f"{k}={params[k]}" for k in ("w", "h", "seed", "field", "palette", "renderer", "pitch"))
+    url = f"http://127.0.0.1:{server.server_address[1]}/render.html#{query}"
+    try:
+        with tempfile.TemporaryDirectory(prefix="mosaique-chromium-") as profile:
+            subprocess.run([browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio",
+                            "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
+                            "--force-device-scale-factor=1", f"--window-size={params['w']},{params['h']}",
+                            "--virtual-time-budget=60000", f"--screenshot={out_png}", url],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=False)
+    finally:
+        server.shutdown()
+    report = Engine.result
+    if not report or not report.get("ok"):
+        raise RuntimeError(f"render failed: {report and report.get('error') or 'no report from page'}")
+    if png_size(out_png) != (params["w"], params["h"]):
+        raise RuntimeError(f"unexpected screenshot size {png_size(out_png)}")
+    return report
+
+
+def backgrounds_dir():
+    if os.environ.get("MOSAIQUE_DAILY_DIR"):
+        return Path(os.environ["MOSAIQUE_DAILY_DIR"]).expanduser()
+    theme_file = Path.home() / ".local/state/omarchy/current/theme.name"
+    if theme_file.is_file() and theme_file.read_text().strip():
+        return Path.home() / ".config/omarchy/backgrounds" / theme_file.read_text().strip()
+    return Path.home() / "Pictures/mosaique-daily"
+
+
+def prune(folder, keep_path):
+    """Garde les KEEP dernières images quotidiennes ; ne touche à rien d'autre."""
+    current = Path.home() / ".local/state/omarchy/current/background"
+    current = current.resolve() if current.exists() else None
+    ours = sorted(folder.glob(f"{PREFIX}*.png"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in ours[KEEP:]:
+        if old.resolve() not in (current, keep_path.resolve()):
+            old.unlink(missing_ok=True)
+
+
+def read_state():
+    try:
+        return json.loads((STATE / "state.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Render and apply today's Mosaïque wallpaper.")
+    ap.add_argument("--again", action="store_true", help="another variation for today")
+    ap.add_argument("--date", help="render for this date (YYYY-MM-DD) instead of today")
+    ap.add_argument("--no-apply", action="store_true", help="render and save, but do not set as wallpaper")
+    ap.add_argument("--dry-run", action="store_true", help="print today's draw and exit")
+    args = ap.parse_args()
+
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE / "lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        log("already running")
+        return 0
+
+    day = args.date or dt.date.today().isoformat()
+    state = read_state()
+    n = state.get("n", 0) + 1 if args.again and state.get("date") == day else 0
+    if not args.again and not args.dry_run and not args.date and state.get("date") == day:
+        log(f"today's wallpaper already done: {state.get('file')}")
+        return 0
+
+    params = choose(day, n, screen_size())
+    if args.dry_run:
+        print(json.dumps(params, indent=2))
+        return 0
+
+    folder = backgrounds_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = folder / f"{PREFIX}{day}{'-' + str(n) if n else ''}.png"
+    tmp = STATE / "render.png"
+    log(f"rendering {params['field']} / {params['renderer']} / {params['palette']} at {params['w']}x{params['h']}")
+    report = render(params, tmp)
+    shutil.move(tmp, dest)
+    prune(folder, dest)
+
+    if not args.no_apply and not args.date:
+        setter = shutil.which("omarchy-theme-bg-set")
+        if setter:
+            subprocess.run([setter, str(dest)], check=False, timeout=30)
+        else:
+            log("omarchy-theme-bg-set not found; image saved but not applied")
+
+    desc = report.get("desc", {})
+    record = {"date": day, "n": n, "file": str(dest), **params, "seed": report.get("seed"),
+              "grid": report.get("grid"), "desc": desc.get("en") if isinstance(desc, dict) else desc}
+    if not args.date:
+        (STATE / "state.json").write_text(json.dumps(record, ensure_ascii=False, indent=2))
+    with open(STATE / "history.jsonl", "a") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    log(f"done: {dest.name} — {record['desc']}")
+    print(dest)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:  # le service affiche le code de sortie ; le détail va dans stderr
+        log(f"error: {e}")
+        sys.exit(1)

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "mosaique-daily",
+  "name": "Mosaïque Daily",
+  "version": "1.0.0",
+  "author": "Simon Kreis",
+  "license": "MIT",
+  "homepage": "https://github.com/SimonKreis/mosaique-daily",
+  "category": "Appearance",
+  "description": "A new generative wallpaper every day: uniform, symmetric mathematical fields with spectral gradients, rendered at your screen's resolution and added to the current theme's backgrounds. Status: omarchy-shell mosaique-daily status",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

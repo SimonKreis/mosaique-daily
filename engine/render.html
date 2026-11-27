@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Page de rendu sans interface : bin/mosaique-daily l'ouvre dans Chromium headless
+     avec les paramètres du jour dans l'URL, puis capture l'écran. -->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { generate } from "./fields.js";
+import { makeGrid, draw, prepareAscii } from "./render.js";
+
+const p = new URLSearchParams(location.hash.slice(1));
+const W = +p.get("w"), H = +p.get("h"), field = p.get("field"), renderer = p.get("renderer"), palette = p.get("palette");
+const report = (body) => fetch("/done", { method: "POST", body: JSON.stringify(body) });
+try {
+  const c = document.getElementById("c");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  if (renderer === "ascii") await prepareAscii();
+  const g = makeGrid(renderer, W, H, +p.get("pitch"), ctx);
+  // Filtre qualité : on essaie les seeds suivantes jusqu'à une image valide.
+  let res, seed = +p.get("seed");
+  for (let t = 0; t < 20; t++) {
+    res = generate(field, seed, g.cols, g.rows, (g.cols * g.cellW) / (g.rows * g.cellH));
+    if (res.ok) break;
+    seed++;
+  }
+  draw(ctx, g, res.v, { renderer, palette, paletteSeed: seed });
+  await report({ ok: true, seed, desc: res.desc, grid: `${g.cols}x${g.rows}` });
+} catch (e) {
+  await report({ ok: false, error: String(e) });
+}
+</script>
