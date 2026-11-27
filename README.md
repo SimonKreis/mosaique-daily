@@ -2,7 +2,7 @@
 
 **[English](#english) · [Français](#français)**
 
-![Six days of Mosaïque Daily](docs/apercu.jpg)
+![The seven fields drawn by Mosaïque Daily](docs/apercu.jpg)
 
 ---
 
@@ -12,10 +12,10 @@ An [Omarchy](https://omarchy.org) plugin that gives you **a new generative
 wallpaper every day, with nothing to choose**. It is the automatic fork of
 [Mosaïque](https://github.com/SimonKreis/mosaique).
 
-Each day, the date picks a mathematical field that covers the whole screen
-evenly (often symmetric, like a mathematics experiment or a Matrix-style
-screen), a spectral multi-colour gradient, a style (circles, ASCII, squares,
-pixels) and a cell size. The image is rendered at your largest screen's exact
+Each day, the date picks a **stationary, isotropic and ergodic random field**
+(a texture whose law is the same everywhere and in every direction: no centre,
+no grid, no repeating motif), a spectral multi-colour gradient, a style
+(circles, ASCII, squares, pixels) and a cell size. The image is rendered at your largest screen's exact
 resolution, saved to the current theme's background folder, and set as your
 wallpaper.
 
@@ -56,13 +56,14 @@ The renderer also works on its own: `bin/mosaique-daily --help`.
 
 | | Drawn from | Weight |
 |---|---|---|
-| Field | Ink, Drips, Flow, Automaton, Caustics, Chladni, Quasicrystal, Truchet, Cyclic | Ink ×2 |
+| Field | Ink, Flow, 1/f fractal, Caustics, Turing, Crackle, Physarum | Ink ×2 |
 | Gradient | Cubehelix (a new gradient each day), Spectrum, Turbo, Viridis, Plasma, Magma, Inferno | Cubehelix ×3, Spectrum ×2 |
 | Style | circles, ASCII, squares, pixels | circles ×3, ASCII ×2 |
 | Cell size | divisors of gcd(width, height) between 12 and 32 px | equal |
 
-The preferences sit at the top of `bin/mosaique-daily`. Every field implements
-a published model: see [docs/ALGORITHMS.md](docs/ALGORITHMS.md).
+The preferences sit at the top of `bin/mosaique-daily`. Only fields that
+satisfy the formal rule are drawn; the definitions, the rules of application
+and the source of every field are in [docs/METHODE.md](docs/METHODE.md).
 
 ### Uninstall
 
@@ -80,10 +81,11 @@ Un plugin [Omarchy](https://omarchy.org) qui donne **un nouveau fond d'écran
 génératif chaque jour, sans rien choisir**. C'est le fork automatique de
 [Mosaïque](https://github.com/SimonKreis/mosaique).
 
-Chaque jour, la date tire un champ mathématique qui couvre tout l'écran de
-façon uniforme (souvent symétrique, comme une expérience de mathématiques ou
-un écran à la Matrix), un dégradé spectral multicolore, un rendu (cercles,
-ASCII, carrés, pixels) et une taille de cellule. L'image est rendue à la
+Chaque jour, la date tire un **champ aléatoire stationnaire, isotrope et
+ergodique** (une texture dont la loi est la même partout et dans toutes les
+directions : pas de centre, pas de grille, pas de motif qui se répète), un
+dégradé spectral multicolore, un rendu (cercles, ASCII, carrés, pixels) et une
+taille de cellule. L'image est rendue à la
 résolution exacte de ton plus grand écran, enregistrée dans le dossier de
 fonds d'écran du thème actif et appliquée.
 
@@ -124,13 +126,14 @@ Le moteur fonctionne aussi seul : `bin/mosaique-daily --help`.
 
 | | Tiré parmi | Poids |
 |---|---|---|
-| Champ | Encre, Coulures, Flux, Automate, Caustiques, Chladni, Quasicristal, Truchet, Cyclique | Encre ×2 |
+| Champ | Encre, Flux, Fractal 1/f, Caustiques, Turing, Craquelure, Physarum | Encre ×2 |
 | Dégradé | Cubehelix (un nouveau dégradé chaque jour), Spectre, Turbo, Viridis, Plasma, Magma, Inferno | Cubehelix ×3, Spectre ×2 |
 | Rendu | cercles, ASCII, carrés, pixels | cercles ×3, ASCII ×2 |
 | Cellule | diviseurs du PGCD de la résolution, entre 12 et 32 px | égaux |
 
-Les préférences sont en tête de `bin/mosaique-daily`. Chaque champ implémente
-un modèle publié : voir [docs/ALGORITHMS.md](docs/ALGORITHMS.md).
+Les préférences sont en tête de `bin/mosaique-daily`. Seuls les champs qui
+satisfont la règle formelle sont tirés ; les définitions, les règles
+d'application et la source de chaque champ sont dans [docs/METHODE.md](docs/METHODE.md).
 
 ### Désinstaller
 

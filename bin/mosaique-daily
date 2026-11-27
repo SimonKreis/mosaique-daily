@@ -36,10 +36,9 @@ PREFIX = "mosaique-daily-"
 KEEP = 7  # images quotidiennes conservées dans le dossier du thème
 
 # ─── Préférences (fixées une fois pour toutes) ───────────────────────────
-# Champs uniformes et symétriques, dégradés spectraux. Les poids règlent la
-# fréquence de tirage ; Encre et Cubehelix sont les favoris.
-FIELDS = {"encre": 2, "coulures": 1, "flux": 1, "automate": 1, "caustiques": 1,
-          "chladni": 1, "quasicristal": 1, "truchet": 1, "cyclique": 1}
+# Seuls les champs aléatoires stationnaires, isotropes et ergodiques (voir
+# docs/METHODE.md), dans l'ordre des préférences ; Encre, la favorite, pèse double.
+FIELDS = {"encre": 2, "flux": 1, "fractal": 1, "caustiques": 1, "turing": 1, "craquelure": 1, "physarum": 1}
 PALETTES = {"cubehelix": 3, "spectre": 2, "turbo": 1, "viridis": 1, "plasma": 1, "magma": 1, "inferno": 1}
 RENDERERS = {"cercles": 3, "ascii": 2, "carres": 1, "pixels": 1}
 PITCH_RANGE = (12, 32)  # taille de cellule en pixels physiques
