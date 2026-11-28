@@ -40,7 +40,7 @@ KEEP = 7  # images quotidiennes conservées dans le dossier du thème
 # docs/METHODE.md), dans l'ordre des préférences ; Encre, la favorite, pèse double.
 FIELDS = {"encre": 2, "flux": 1, "fractal": 1, "caustiques": 1, "turing": 1, "craquelure": 1, "physarum": 1}
 PALETTES = {"cubehelix": 3, "spectre": 2, "turbo": 1, "viridis": 1, "plasma": 1, "magma": 1, "inferno": 1}
-RENDERERS = {"cercles": 3, "ascii": 2, "carres": 1, "pixels": 1}
+RENDERERS = {"cercles": 1}  # uniquement des cercles ; champs, dégradés et densité restent aléatoires
 PITCH_RANGE = (12, 32)  # taille de cellule en pixels physiques
 
 BROWSERS = ("chromium", "google-chrome-stable", "google-chrome", "brave", "brave-browser",

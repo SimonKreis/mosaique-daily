@@ -14,8 +14,8 @@ wallpaper every day, with nothing to choose**. It is the automatic fork of
 
 Each day, the date picks a **stationary, isotropic and ergodic random field**
 (a texture whose law is the same everywhere and in every direction: no centre,
-no grid, no repeating motif), a spectral multi-colour gradient, a style
-(circles, ASCII, squares, pixels) and a cell size. The image is rendered at your largest screen's exact
+no grid, no repeating motif), a spectral multi-colour gradient and a cell size.
+The image is always made of circles, and only circles. The image is rendered at your largest screen's exact
 resolution, saved to the current theme's background folder, and set as your
 wallpaper.
 
@@ -58,7 +58,6 @@ The renderer also works on its own: `bin/mosaique-daily --help`.
 |---|---|---|
 | Field | Ink, Flow, 1/f fractal, Caustics, Turing, Crackle, Physarum | Ink ×2 |
 | Gradient | Cubehelix (a new gradient each day), Spectrum, Turbo, Viridis, Plasma, Magma, Inferno | Cubehelix ×3, Spectrum ×2 |
-| Style | circles, ASCII, squares, pixels | circles ×3, ASCII ×2 |
 | Cell size | divisors of gcd(width, height) between 12 and 32 px | equal |
 
 The preferences sit at the top of `bin/mosaique-daily`. Only fields that
@@ -84,8 +83,8 @@ génératif chaque jour, sans rien choisir**. C'est le fork automatique de
 Chaque jour, la date tire un **champ aléatoire stationnaire, isotrope et
 ergodique** (une texture dont la loi est la même partout et dans toutes les
 directions : pas de centre, pas de grille, pas de motif qui se répète), un
-dégradé spectral multicolore, un rendu (cercles, ASCII, carrés, pixels) et une
-taille de cellule. L'image est rendue à la
+dégradé spectral multicolore et une taille de cellule. L'image est toujours
+composée de cercles, et uniquement de cercles. L'image est rendue à la
 résolution exacte de ton plus grand écran, enregistrée dans le dossier de
 fonds d'écran du thème actif et appliquée.
 
@@ -128,7 +127,6 @@ Le moteur fonctionne aussi seul : `bin/mosaique-daily --help`.
 |---|---|---|
 | Champ | Encre, Flux, Fractal 1/f, Caustiques, Turing, Craquelure, Physarum | Encre ×2 |
 | Dégradé | Cubehelix (un nouveau dégradé chaque jour), Spectre, Turbo, Viridis, Plasma, Magma, Inferno | Cubehelix ×3, Spectre ×2 |
-| Rendu | cercles, ASCII, carrés, pixels | cercles ×3, ASCII ×2 |
 | Cellule | diviseurs du PGCD de la résolution, entre 12 et 32 px | égaux |
 
 Les préférences sont en tête de `bin/mosaique-daily`. Seuls les champs qui

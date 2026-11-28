@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "id": "mosaique-daily",
   "name": "Mosaïque Daily",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Simon Kreis",
   "license": "MIT",
   "homepage": "https://github.com/SimonKreis/mosaique-daily",
   "category": "Appearance",
-  "description": "A new generative wallpaper every day: stationary, isotropic, ergodic random fields (no centre, no grid, no repeating motif) with spectral gradients, rendered at your screen's resolution and added to the current theme's backgrounds. Status: omarchy-shell mosaique-daily status",
+  "description": "A new generative wallpaper every day: stationary, isotropic, ergodic random fields (no centre, no grid, no repeating motif) drawn in circles with spectral gradients, rendered at your screen's resolution and added to the current theme's backgrounds. Status: omarchy-shell mosaique-daily status",
   "kinds": [
     "service"
   ],
